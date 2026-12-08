@@ -44,6 +44,19 @@ function renderConversation() {
   document.querySelector("#chat-area").scrollTop = document.querySelector("#chat-area").scrollHeight;
 }
 
+function editDistance(a, b) {
+  const previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let diagonal = previous[0];
+    previous[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const old = previous[j];
+      previous[j] = Math.min(previous[j] + 1, previous[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+      diagonal = old;
+    }
+  }
+  return previous[b.length];
+}
 function searchGk(text) {
   const rows = Array.isArray(window.GK_DATA) ? window.GK_DATA : [];
   const normalize = value => value.toLocaleLowerCase().replace(/[?？!.,:;'"()’‘]/g, " ").replace(/\s+/g, " ").trim();
@@ -52,7 +65,7 @@ function searchGk(text) {
   const terms = query.split(" ").filter(word => word.length > 1 && !stopWords.includes(word));
   if (!terms.length) return "";
 
-  // English aliases let English questions find the same Hindi GK database.
+  // English aliases are aligned with the 85 question-bank entries.
   const aliases = [
     "capital of India","national animal of India","national bird of India","national flower of India","national fruit of India","national anthem of India","national song of India","when did India's constitution come into effect","when did India become independent","when is Republic Day celebrated in India","currency of India","first Prime Minister of India","first President of India","first woman Prime Minister of India","largest state of India by area","smallest state of India by area","what is India's space research organisation","where is ISRO headquarters","first satellite of India",
     "largest continent in the world","smallest continent in the world","largest ocean in the world","when was the United Nations founded","where is the United Nations headquarters","capital of Japan","capital of France","capital of Australia","when is World Environment Day","when is International Women's Day","largest planet in the solar system","which planet is called the Red Planet","what is Earth's natural satellite",
@@ -65,17 +78,26 @@ function searchGk(text) {
     "which digits are used in binary","full form of RAM","full form of URL","full form of AI",
     "capital of Bihar","when is Bihar Day celebrated","Nalanda University was in which present-day Indian state","Bodh Gaya is important for which religion","in which year was the Champaran Satyagraha"
   ];
+  const english = /^[a-z0-9\s'’-]+$/i.test(text.trim());
   const ranked = rows.map((row, index) => {
-    const searchable = normalize(row.join(" ") + " " + (aliases[index] || ""));
-    let score = terms.reduce((sum, word) => sum + (searchable.includes(word) ? 1 : 0), 0);
-    if (normalize(row[1]) === query || normalize(aliases[index] || "") === query) score += 5;
+    const alias = aliases[index] || "";
+    const searchable = normalize(row.join(" ") + " " + alias);
+    const words = searchable.split(" ");
+    let score = 0;
+    for (const term of terms) {
+      if (searchable.includes(term)) { score += 2; continue; }
+      // Typo tolerance: one wrong/missing/extra letter, and up to two for long words.
+      const threshold = term.length >= 8 ? 2 : term.length >= 4 ? 1 : 0;
+      if (threshold && words.some(word => Math.abs(word.length - term.length) <= threshold && editDistance(term, word) <= threshold)) score += 1;
+    }
+    if (normalize(row[1]) === query || normalize(alias) === query) score += 6;
     if (normalize(row[2]) === query || normalize(row[3]) === query) score += 3;
-    return { row, score };
+    return { row, alias, score };
   }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
   if (!ranked.length) return "";
   const best = ranked[0].score;
   const results = ranked.filter(item => item.score >= Math.max(1, best - 1)).slice(0, 5);
-  return "GK search results / खोज के परिणाम:\n" + results.map(({row},i) => (i+1)+". "+row[1]+"\n   Answer / उत्तर: "+row[3]+" ("+row[2]+")").join("\n\n") + "\n\nTry another question / दूसरा सवाल भी पूछें।";
+  return results.map(({row, alias},i) => (i+1)+". "+(english && alias ? alias : row[1])+"\n   Answer: "+(english ? row[3] : row[2]) ).join("\n\n") + (results.length ? "\n\nAsk another question to search more GK." : "");
 }
 
 const gkAnswers = [
@@ -105,29 +127,37 @@ const gkAnswers = [
   [/national tree of india|भारत का राष्ट्रीय वृक्ष/, "भारत का राष्ट्रीय वृक्ष बरगद है (Banyan tree)."]
 ];
 function localReply(text) {
-  const t = text.toLowerCase().replace(/[?？!.,]/g, " ").replace(/\\s+/g, " ").trim();
-
-  // Handle common English/Hindi question forms before fuzzy GK search.
+  const normalize = value => value.toLowerCase().replace(/[?？!.,]/g, " ").replace(/\s+/g, " ").trim();
+  const t = normalize(text);
+  const fixMap = {
+    "prime":"prime","prme":"prime","prim":"prime","minister":"minister","minster":"minister","ministar":"minister",
+    "presedent":"president","presidant":"president","presdent":"president","capitol":"capital","captial":"capital",
+    "indai":"india","inida":"india","indai":"india","watre":"water","waater":"water","planets":"planets",
+    "chemcal":"chemical","chemcial":"chemical","form":"form","frist":"first","firts":"first",
+    "ramayana":"ramayana","ramyan":"ramayana","taj":"taj","mahal":"mahal","bihar":"bihar"
+  };
+  const corrected = t.split(" ").map(word => fixMap[word] || word).join(" ");
+  const english = /^[a-z0-9\s'’-]+$/i.test(text.trim());
   const directAnswers = [
-    [/\\b(who is|name of|current) (the )?(prime minister|pm) (of )?india\\b|भारत के वर्तमान प्रधानमंत्री|भारत के प्रधानमंत्री कौन/, "भारत के प्रधानमंत्री नरेंद्र मोदी हैं (Narendra Modi)."],
-    [/\\b(who is|name of|current) (the )?president (of )?india\\b|भारत के वर्तमान राष्ट्रपति|भारत के राष्ट्रपति कौन/, "भारत के राष्ट्रपति का वर्तमान नाम जानने के लिए आधिकारिक राष्ट्रपति वेबसाइट देखें, क्योंकि पदधारी बदल सकते हैं।"],
-    [/\\b(capital of india|what is the capital of india)\\b|भारत की राजधानी/, "भारत की राजधानी नई दिल्ली (New Delhi) है।"],
-    [/\\bwho was the first prime minister of india\\b|भारत के पहले प्रधानमंत्री/, "भारत के पहले प्रधानमंत्री जवाहरलाल नेहरू (Jawaharlal Nehru) थे।"],
-    [/\\bwho was the first president of india\\b|भारत के पहले राष्ट्रपति/, "भारत के पहले राष्ट्रपति डॉ. राजेंद्र प्रसाद (Dr. Rajendra Prasad) थे।"],
-    [/\\bhow many states (are there )?in india\\b|भारत में कितने राज्य/, "भारत में 28 राज्य और 8 केंद्र शासित प्रदेश हैं।"],
-    [/\\bwho is the chief minister of bihar\\b|बिहार के मुख्यमंत्री कौन/, "बिहार के वर्तमान मुख्यमंत्री का नाम ताज़ा आधिकारिक स्रोत से जाँचना चाहिए, क्योंकि यह जानकारी बदल सकती है।"]
+    [/\b(who is|name of|current) (the )?(prime minister|pm) (of )?india\b|prime minister india|भारत के वर्तमान प्रधानमंत्री|भारत के प्रधानमंत्री कौन/, english ? "The Prime Minister of India is Narendra Modi." : "भारत के प्रधानमंत्री नरेंद्र मोदी हैं (Narendra Modi)."],
+    [/\b(who is|name of|current) (the )?president (of )?india\b|भारत के वर्तमान राष्ट्रपति|भारत के राष्ट्रपति कौन/, "For the current President of India, please check the official President of India website because officeholders can change."],
+    [/\b(capital of india|what is the capital of india)\b|भारत की राजधानी/, english ? "The capital of India is New Delhi." : "भारत की राजधानी नई दिल्ली (New Delhi) है।"],
+    [/\bwho was the first prime minister of india\b|भारत के पहले प्रधानमंत्री/, english ? "The first Prime Minister of India was Jawaharlal Nehru." : "भारत के पहले प्रधानमंत्री जवाहरलाल नेहरू (Jawaharlal Nehru) थे।"],
+    [/\bwho was the first president of india\b|भारत के पहले राष्ट्रपति/, english ? "The first President of India was Dr. Rajendra Prasad." : "भारत के पहले राष्ट्रपति डॉ. राजेंद्र प्रसाद (Dr. Rajendra Prasad) थे।"],
+    [/\bhow many states (are there )?in india\b|भारत में कितने राज्य/, english ? "India has 28 states and 8 Union Territories." : "भारत में 28 राज्य और 8 केंद्र शासित प्रदेश हैं।"],
+    [/\bwho is the chief minister of bihar\b|बिहार के मुख्यमंत्री कौन/, english ? "Please check an official government source for the current Chief Minister of Bihar, as this can change." : "बिहार के वर्तमान मुख्यमंत्री का नाम ताज़ा आधिकारिक स्रोत से जाँचना चाहिए, क्योंकि यह जानकारी बदल सकती है।"]
   ];
-  for (const [pattern, answer] of directAnswers) if (pattern.test(t)) return answer;
+  for (const [pattern, answer] of directAnswers) if (pattern.test(corrected)) return answer;
 
   const gkResults = searchGk(text);
   if (gkResults) return gkResults;
-  for (const [pattern, answer] of gkAnswers) if (pattern.test(t)) return answer;
-  if (/hello|hi\b|hey|namaste|नमस्ते/.test(t)) return "Hello! 👋 नमस्ते! आज मैं आपकी किस तरह मदद कर सकता हूँ?";
-  if (t.includes("javascript") || t.includes("coding") || t.includes("कोडिंग")) return "JavaScript सीखने के लिए:\n1. let और const से variables समझें।\n2. Strings, numbers और arrays का अभ्यास करें।\n3. if/else और loops सीखें।\n4. छोटे functions बनाएँ।\n5. एक छोटी to-do list बनाकर अभ्यास करें।";
-  if (t.includes("school project") || t.includes("ideas") || t.includes("प्रोजेक्ट")) return "कुछ school project ideas:\n• Water cycle का मॉडल\n• Recycling awareness poster\n• मौसम का छोटा chart\n• अलग-अलग पदार्थों में heat absorption की तुलना";
-  if (t.includes("email")) return "Subject: Quick Update\n\nHi,\nI hope you're doing well. I wanted to share a quick update.\n\nThanks,\n[Your Name]";
-  if (t.includes("help") || t.includes("explain") || t.includes("समझाओ")) return "ज़रूर! विषय का नाम बताइए और मैं उसे आसान भाषा में चरण-दर-चरण समझाने की कोशिश करूँगा।";
-  return "यह Chat AI अभी browser में कुछ तैयार उदाहरणों और GK उत्तरों से जवाब देता है—यह पूर्ण AI मॉडल नहीं है और हर सवाल का जवाब नहीं जानता। सामान्य ज्ञान के और प्रश्न खोजने के लिए 📚 GK Library खोलें।";
+  for (const [pattern, answer] of gkAnswers) if (pattern.test(corrected)) return english ? pattern.source.includes("capital") ? "The capital of India is New Delhi." : answer : answer;
+  if (/hello|hi\b|hey|namaste|नमस्ते/.test(corrected)) return "Hello! 👋 How can I help you today?";
+  if (corrected.includes("javascript") || corrected.includes("coding") || corrected.includes("कोडिंग")) return "To learn JavaScript: start with variables, strings, arrays, if/else, loops, and small functions. Then build a simple to-do list.";
+  if (corrected.includes("school project") || corrected.includes("ideas") || corrected.includes("प्रोजेक्ट")) return "Some school project ideas: a water-cycle model, recycling awareness poster, weather chart, or a comparison of heat absorption by different materials.";
+  if (corrected.includes("email")) return "Subject: Quick Update\n\nHi,\nI hope you're doing well. I wanted to share a quick update.\n\nThanks,\n[Your Name]";
+  if (corrected.includes("help") || corrected.includes("explain") || corrected.includes("समझाओ")) return "Sure! Tell me the topic and I'll try to explain it in simple steps.";
+  return "This Chat AI currently uses a local question bank and prepared examples. It can answer matching GK questions, including some small spelling mistakes, but it is not a full AI model yet.";
 }
 function send(text) {
   text = text.trim();
