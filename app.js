@@ -7,7 +7,7 @@ let conversations = [];
 let activeConversation = [];
 let busy = false;
 
-function addMessage(role, text) {
+function addMessage(role, text, imageUrl = null) {
   const item = document.createElement("div");
   item.className = `message ${role}`;
   const avatar = document.createElement("div");
@@ -21,6 +21,21 @@ function addMessage(role, text) {
     body.appendChild(p);
   });
   item.append(avatar, body);
+  if (imageUrl) {
+    const image = document.createElement('img');
+    image.className = 'generated-image';
+    image.alt = text || 'AI-generated image';
+    image.src = imageUrl;
+    image.loading = 'lazy';
+    body.appendChild(image);
+    const openLink = document.createElement('a');
+    openLink.href = imageUrl;
+    openLink.target = '_blank';
+    openLink.rel = 'noopener noreferrer';
+    openLink.className = 'image-open-link';
+    openLink.textContent = 'Open image in new tab';
+    body.appendChild(openLink);
+  }
   messages.appendChild(item);
   return item;
 }
@@ -40,7 +55,7 @@ function drawHistory() {
 function renderConversation() {
   messages.replaceChildren();
   welcome.hidden = activeConversation.length > 0;
-  activeConversation.forEach(m => addMessage(m.role, m.text));
+  activeConversation.forEach(m => addMessage(m.role, m.text, m.imageUrl || null));
   document.querySelector("#chat-area").scrollTop = document.querySelector("#chat-area").scrollHeight;
 }
 
@@ -161,7 +176,76 @@ function localReply(text) {
   if (corrected.includes("help") || corrected.includes("explain") || corrected.includes("समझाओ")) return "Sure! Tell me the topic and I'll try to explain it in simple steps.";
   return "This Chat AI currently uses a local question bank and prepared examples. It can answer matching GK questions, including some small spelling mistakes, but it is not a full AI model yet.";
 }
-function send(text) {
+const SETTINGS_KEY = "chatAI.pollinationsPublishableKey";
+function getApiKey() {
+  try { return localStorage.getItem(SETTINGS_KEY) || ""; } catch { return ""; }
+}
+function isImageRequest(text) {
+  return /\b(generate|create|draw|make|show me|design|render)\b.{0,50}\b(image|picture|photo|art|illustration|wallpaper|logo|portrait)\b/i.test(text)
+    || /\b(image|picture|photo|art|illustration|wallpaper|logo|portrait)\b.{0,35}\b(generate|create|draw|make|please)\b/i.test(text)
+    || /(image|photo|picture|tasveer|तस्वीर|चित्र|फोटो).{0,35}(banao|bana do|generate|बनाओ|बना दो|बनाइए)/i.test(text)
+    || /(banao|bana do|generate|बनाओ|बना दो).{0,35}(image|photo|picture|tasveer|तस्वीर|चित्र|फोटो)/i.test(text);
+}
+function imagePromptFrom(text) {
+  return text
+    .replace(/\b(please|can you|could you|generate|create|draw|make|show me|an image of|a picture of|image of|picture of|photo of)\b/gi, " ")
+    .replace(/(image|picture|photo|tasveer|तस्वीर|चित्र|फोटो|banao|bana do|बनाओ|बना दो|बनाइए)/gi, " ")
+    .replace(/\s+/g, " ").trim() || text.trim();
+}
+async function generateImage(prompt, apiKey) {
+  const url = "https://gen.pollinations.ai/image/" + encodeURIComponent(prompt) +
+    "?model=black-forest-labs/flux.1-schnell&width=1024&height=1024&safe=true";
+  const response = await fetch(url, { headers: { Authorization: "Bearer " + apiKey } });
+  if (!response.ok) throw new Error(response.status === 401 ? "Your publishable API key was not accepted. Check it in Settings." :
+    response.status === 402 ? "The image service says this key has no available credits. Check your Pollinations account." :
+    "Image generation failed (HTTP " + response.status + "). Please try again.");
+  const blob = await response.blob();
+  if (!blob.type.startsWith("image/")) throw new Error("The image service did not return an image. Please check your key and try again.");
+  return URL.createObjectURL(blob);
+}
+async function aiReply(text) {
+  const apiKey = getApiKey();
+  if (!apiKey) return localReply(text);
+  const messagesForApi = activeConversation
+    .filter(m => !m.imageUrl)
+    .slice(-16)
+    .map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.text }));
+  const response = await fetch("https://gen.pollinations.ai/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
+    body: JSON.stringify({ model: "openai", messages: messagesForApi, temperature: 0.7 })
+  });
+  if (!response.ok) throw new Error(response.status === 401 ? "Your publishable API key was not accepted. Open Settings and check it." :
+    response.status === 402 ? "Your Pollinations account has no available credits for this request." :
+    "AI request failed (HTTP " + response.status + "). Please try again.");
+  const data = await response.json();
+  return data.choices?.[0]?.message?.content?.trim() || "I couldn't get a reply this time. Please try again.";
+}
+function showSettings() {
+  const dialog = document.querySelector("#settings-dialog");
+  const keyInput = document.querySelector("#api-key");
+  keyInput.value = getApiKey();
+  dialog.showModal();
+}
+document.querySelector("#settings").addEventListener("click", showSettings);
+document.querySelector("#close-settings").addEventListener("click", () => document.querySelector("#settings-dialog").close());
+document.querySelector("#settings-form").addEventListener("submit", event => {
+  event.preventDefault();
+  const key = document.querySelector("#api-key").value.trim();
+  if (key && !key.startsWith("pk_")) {
+    document.querySelector("#settings-status").textContent = "For browser use, enter a publishable key beginning with pk_. Never paste a secret sk_ key here.";
+    return;
+  }
+  try {
+    if (key) localStorage.setItem(SETTINGS_KEY, key);
+    else localStorage.removeItem(SETTINGS_KEY);
+    document.querySelector("#settings-status").textContent = key ? "Publishable key saved in this browser." : "Key cleared.";
+    setTimeout(() => document.querySelector("#settings-dialog").close(), 700);
+  } catch {
+    document.querySelector("#settings-status").textContent = "Could not save settings in this browser.";
+  }
+});
+async function send(text) {
   text = text.trim();
   if (!text || busy) return;
   if (!conversations.some(c => c.messages === activeConversation)) {
@@ -176,17 +260,33 @@ function send(text) {
   input.style.height = "auto";
   busy = true;
   document.querySelector("#send").disabled = true;
-  const thinking = addMessage("assistant", "Thinking…");
-  setTimeout(() => {
-    const reply = localReply(text);
+  const thinking = addMessage("assistant", isImageRequest(text) ? "Creating your image… This may take a little while." : "Thinking…");
+  try {
+    if (isImageRequest(text)) {
+      const apiKey = getApiKey();
+      if (!apiKey) throw new Error("To generate images and get live AI answers, first add a free/available Pollinations publishable key in Settings. Open the official key page, create a key beginning with pk_, then paste it into Settings. Do not use a secret key beginning with sk_.");
+      const imageUrl = await generateImage(imagePromptFrom(text), apiKey);
+      thinking.remove();
+      activeConversation.push({ role: "assistant", text: "Generated image: " + imagePromptFrom(text), imageUrl });
+      addMessage("assistant", "Generated image: " + imagePromptFrom(text), imageUrl);
+    } else {
+      const reply = await aiReply(text);
+      thinking.remove();
+      activeConversation.push({ role: "assistant", text: reply });
+      addMessage("assistant", reply);
+    }
+  } catch (error) {
     thinking.remove();
+    const reply = error?.message || "Something went wrong. Please try again.";
     activeConversation.push({ role: "assistant", text: reply });
     addMessage("assistant", reply);
+  } finally {
     busy = false;
     document.querySelector("#send").disabled = false;
     input.focus();
     document.querySelector("#chat-area").scrollTop = document.querySelector("#chat-area").scrollHeight;
-  }, 250);
+    drawHistory();
+  }
 }
 form.addEventListener("submit", e => { e.preventDefault(); send(input.value); });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 180) + "px"; });
