@@ -139,7 +139,7 @@ function localReply(text) {
   const corrected = t.split(" ").map(word => fixMap[word] || word).join(" ");
   const english = /^[a-z0-9\s'’-]+$/i.test(text.trim());
   const directAnswers = [
-    [/\b(who is|name of|current) (the )?(prime minister|pm) (of )?india\b|prime minister india|भारत के वर्तमान प्रधानमंत्री|भारत के प्रधानमंत्री कौन/, english ? "The Prime Minister of India is Narendra Modi." : "भारत के प्रधानमंत्री नरेंद्र मोदी हैं (Narendra Modi)."],
+    [/\b(who is|name of|current) (the )?(prime minister|pm) (of )?india\b|\bprime minister (of )?india\b|भारत के वर्तमान प्रधानमंत्री|भारत के प्रधानमंत्री कौन/, english ? "The Prime Minister of India is Narendra Modi." : "भारत के प्रधानमंत्री नरेंद्र मोदी हैं (Narendra Modi)."],
     [/\b(who is|name of|current) (the )?president (of )?india\b|भारत के वर्तमान राष्ट्रपति|भारत के राष्ट्रपति कौन/, "For the current President of India, please check the official President of India website because officeholders can change."],
     [/\b(capital of india|what is the capital of india)\b|भारत की राजधानी/, english ? "The capital of India is New Delhi." : "भारत की राजधानी नई दिल्ली (New Delhi) है।"],
     [/\bwho was the first prime minister of india\b|भारत के पहले प्रधानमंत्री/, english ? "The first Prime Minister of India was Jawaharlal Nehru." : "भारत के पहले प्रधानमंत्री जवाहरलाल नेहरू (Jawaharlal Nehru) थे।"],
