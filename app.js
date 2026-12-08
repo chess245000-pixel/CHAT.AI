@@ -115,7 +115,8 @@ function searchGk(text) {
   const second = ranked[1];
   // If the best match is weak or tied with another result, let the caller use another answer path.
   if (best.score < 2 || (second && second.score === best.score && terms.length <= 2)) return "";
-  return (english && best.alias ? best.alias : best.row[1]) + "\nAnswer: " + (english ? best.row[3] : best.row[2]);
+  // Return only the answer text, not the matched question plus answer.
+  return english ? best.row[3] : best.row[2];
 }
 
 const gkAnswers = [
@@ -211,7 +212,7 @@ async function aiReply(text) {
   const messagesForApi = [
     {
       role: "system",
-      content: "You are Chat AI. Answer the user's latest question with one direct, accurate, relevant answer. Do not return multiple alternative answers, numbered lists of unrelated matches, or repeat the question. Explain briefly when useful. Match the language of the user's question (Hindi, English, or Hinglish). If uncertain or the answer depends on current facts you cannot verify, say so clearly instead of guessing."
+      content: "You are Chat AI. Give exactly ONE answer to the latest question. Keep it concise (usually 1-3 sentences). Do not give 5-6 answers, alternatives, multiple guesses, a list of related questions, or repeat the question. Use a list only if the user explicitly asks for a list. Match the user's language (Hindi, English, or Hinglish). If uncertain or current facts cannot be verified, say so clearly instead of guessing."
     },
     ...activeConversation
       .filter(m => !m.imageUrl)
