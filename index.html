@@ -22,7 +22,7 @@
     <header class="topbar">
       <button id="menu" class="icon-btn" aria-label="Toggle sidebar">☰</button>
       <div class="model-name">Chat AI <span class="chevron">⌄</span></div>
-      <a href="./gk.html" class="icon-btn" style="text-decoration:none;font-size:14px" aria-label="Open GK Library">📚 GK</a>
+      <div class="top-actions"><a href="./gk.html" class="icon-btn" style="text-decoration:none;font-size:14px" aria-label="Open GK Library">📚 GK</a><button id="settings" class="icon-btn settings-btn" aria-label="AI settings" title="AI settings">⚙ Settings</button></div>
     </header>
     <section class="chat-area" id="chat-area">
       <div class="welcome" id="welcome">
@@ -45,6 +45,18 @@
     </form>
     <footer>Chat AI can make mistakes. Check important information.</footer>
   </main>
+  <dialog id="settings-dialog" class="settings-dialog">
+    <form id="settings-form" class="settings-content">
+      <h2>AI & Image Settings</h2>
+      <p>Connect a Pollinations <strong>publishable key</strong> to enable live AI answers and image generation.</p>
+      <label for="api-key">Publishable API key (starts with pk_)</label>
+      <input id="api-key" type="password" autocomplete="off" placeholder="pk_..." />
+      <p class="settings-help">Use a publishable key only. Never paste a secret key starting with sk_ into a public website. The key is stored in this browser only.</p>
+      <a href="https://enter.pollinations.ai/" target="_blank" rel="noopener noreferrer">Get a key from Pollinations ↗</a>
+      <p id="settings-status" role="status"></p>
+      <div class="settings-buttons"><button id="close-settings" type="button" class="new-chat">Cancel</button><button type="submit" class="save-settings">Save settings</button></div>
+    </form>
+  </dialog>
   <script src="gk-data.js"></script>
   <script src="app.js"></script>
 </body>
