@@ -208,14 +208,20 @@ async function generateImage(prompt, apiKey) {
 async function aiReply(text) {
   const apiKey = getApiKey();
   if (!apiKey) return localReply(text);
-  const messagesForApi = activeConversation
-    .filter(m => !m.imageUrl)
-    .slice(-16)
-    .map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.text }));
+  const messagesForApi = [
+    {
+      role: "system",
+      content: "You are Chat AI. Answer the user's latest question with one direct, accurate, relevant answer. Do not return multiple alternative answers, numbered lists of unrelated matches, or repeat the question. Explain briefly when useful. Match the language of the user's question (Hindi, English, or Hinglish). If uncertain or the answer depends on current facts you cannot verify, say so clearly instead of guessing."
+    },
+    ...activeConversation
+      .filter(m => !m.imageUrl)
+      .slice(-16)
+      .map(m => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.text }))
+  ];
   const response = await fetch("https://gen.pollinations.ai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", "Authorization": "Bearer " + apiKey },
-    body: JSON.stringify({ model: "openai", messages: messagesForApi, temperature: 0.7 })
+    body: JSON.stringify({ model: "openai/gpt-5.4-nano", messages: messagesForApi, temperature: 0.3, max_tokens: 700 })
   });
   if (!response.ok) throw new Error(response.status === 401 ? "Your publishable API key was not accepted. Open Settings and check it." :
     response.status === 402 ? "Your Pollinations account has no available credits for this request." :
