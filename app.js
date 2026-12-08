@@ -43,6 +43,26 @@ function renderConversation() {
   activeConversation.forEach(m => addMessage(m.role, m.text));
   document.querySelector("#chat-area").scrollTop = document.querySelector("#chat-area").scrollHeight;
 }
+
+function searchGk(text) {
+  const rows = Array.isArray(window.GK_DATA) ? window.GK_DATA : [];
+  const normalize = value => value.toLocaleLowerCase().replace(/[?？!.,:;'"()]/g, " ").replace(/\\s+/g, " ").trim();
+  const query = normalize(text);
+  const terms = query.split(" ").filter(word => word.length > 1 && !["what","who","when","where","which","the","is","of","in","on","and","का","की","के","क्या","है","कौन","कब"].includes(word));
+  if (!terms.length) return "";
+  const ranked = rows.map(row => {
+    const searchable = normalize(row.join(" "));
+    let score = terms.reduce((sum, word) => sum + (searchable.includes(word) ? 1 : 0), 0);
+    if (normalize(row[1]) === query) score += 5;
+    if (normalize(row[2]) === query || normalize(row[3]) === query) score += 3;
+    return { row, score };
+  }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
+  if (!ranked.length) return "";
+  const best = ranked[0].score;
+  const results = ranked.filter(item => item.score >= Math.max(1, best - 1)).slice(0, 5);
+  return "GK search results / खोज के परिणाम:\\n" + results.map(({row},i) => (i+1)+". "+row[1]+"\\n   उत्तर: "+row[2]+" ("+row[3]+")").join("\\n\\n") + "\\n\\nऔर प्रश्न खोजने के लिए GK Library खोलें।";
+}
+
 const gkAnswers = [
   [/capital of india|भारत की राजधानी/, "भारत की राजधानी नई दिल्ली है (New Delhi)."],
   [/national animal of india|भारत का राष्ट्रीय पशु/, "भारत का राष्ट्रीय पशु बाघ है (Tiger)."],
