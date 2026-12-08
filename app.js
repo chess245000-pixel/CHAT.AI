@@ -46,21 +46,36 @@ function renderConversation() {
 
 function searchGk(text) {
   const rows = Array.isArray(window.GK_DATA) ? window.GK_DATA : [];
-  const normalize = value => value.toLocaleLowerCase().replace(/[?？!.,:;'"()]/g, " ").replace(/\s+/g, " ").trim();
+  const normalize = value => value.toLocaleLowerCase().replace(/[?？!.,:;'"()’‘]/g, " ").replace(/\s+/g, " ").trim();
   const query = normalize(text);
-  const terms = query.split(" ").filter(word => word.length > 1 && !["what","who","when","where","which","the","is","of","in","on","and","का","की","के","क्या","है","कौन","कब"].includes(word));
+  const stopWords = ["what","who","when","where","which","the","is","of","in","on","and","a","an","was","were","are","to","for","does","do","did","tell","me","please","का","की","के","क्या","है","कौन","कब"];
+  const terms = query.split(" ").filter(word => word.length > 1 && !stopWords.includes(word));
   if (!terms.length) return "";
-  const ranked = rows.map(row => {
-    const searchable = normalize(row.join(" "));
+
+  // English aliases let English questions find the same Hindi GK database.
+  const aliases = [
+    "capital of India","national animal of India","national bird of India","national flower of India","national fruit of India","national anthem of India","national song of India","when did India's constitution come into effect","when did India become independent","when is Republic Day celebrated in India","currency of India","first Prime Minister of India","first President of India","first woman Prime Minister of India","largest state of India by area","smallest state of India by area","what is India's space research organisation","where is ISRO headquarters","first satellite of India",
+    "largest continent in the world","smallest continent in the world","largest ocean in the world","when was the United Nations founded","where is the United Nations headquarters","capital of Japan","capital of France","capital of Australia","when is World Environment Day","when is International Women's Day","largest planet in the solar system","which planet is called the Red Planet","what is Earth's natural satellite",
+    "chemical formula of water","chemical symbol for oxygen","chemical symbol for gold","largest organ in the human body","which organ pumps blood","how many bones are in an adult human body","what is the process by which plants make food","what medium can sound not travel through","SI unit of force","SI unit of energy","SI unit of electric current","which disease is caused by vitamin C deficiency","boiling point of water at normal pressure","what is called the brain of a computer","full form of WWW",
+    "when did the Quit India Movement start","in which year was the Dandi March","when did the Jallianwala Bagh massacre happen","who built the Taj Mahal","when was the Indian National Congress founded","who gave the slogan Jai Jawan Jai Kisan",
+    "how many continents are there","highest mountain in the world","which continent is the Sahara Desert in","longitude used for Indian Standard Time",
+    "who chaired the drafting committee of the Indian Constitution","minimum voting age in India","term of the President of India","normal term of the Lok Sabha","who is the head of government in India",
+    "how many players are on a cricket team on the field","how many players are on a football team on the field","Wimbledon is related to which sport","what is India's official national sport","how often are the Olympic Games held",
+    "who wrote The Discovery of India","who wrote Gitanjali","who wrote Ramcharitmanas","which bank issues currency in India","full form of GDP","when was GST introduced in India","when was Project Tiger launched in India","what was the Chipko movement about",
+    "which digits are used in binary","full form of RAM","full form of URL","full form of AI",
+    "capital of Bihar","when is Bihar Day celebrated","Nalanda University was in which present-day Indian state","Bodh Gaya is important for which religion","in which year was the Champaran Satyagraha"
+  ];
+  const ranked = rows.map((row, index) => {
+    const searchable = normalize(row.join(" ") + " " + (aliases[index] || ""));
     let score = terms.reduce((sum, word) => sum + (searchable.includes(word) ? 1 : 0), 0);
-    if (normalize(row[1]) === query) score += 5;
+    if (normalize(row[1]) === query || normalize(aliases[index] || "") === query) score += 5;
     if (normalize(row[2]) === query || normalize(row[3]) === query) score += 3;
     return { row, score };
   }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
   if (!ranked.length) return "";
   const best = ranked[0].score;
   const results = ranked.filter(item => item.score >= Math.max(1, best - 1)).slice(0, 5);
-  return "GK search results / खोज के परिणाम:\n" + results.map(({row},i) => (i+1)+". "+row[1]+"\n   उत्तर: "+row[2]+" ("+row[3]+")").join("\n\n") + "\n\nऔर प्रश्न खोजने के लिए GK Library खोलें।";
+  return "GK search results / खोज के परिणाम:\n" + results.map(({row},i) => (i+1)+". "+row[1]+"\n   Answer / उत्तर: "+row[3]+" ("+row[2]+")").join("\n\n") + "\n\nTry another question / दूसरा सवाल भी पूछें।";
 }
 
 const gkAnswers = [
