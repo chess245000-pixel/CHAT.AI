@@ -46,7 +46,7 @@ function renderConversation() {
 
 function searchGk(text) {
   const rows = Array.isArray(window.GK_DATA) ? window.GK_DATA : [];
-  const normalize = value => value.toLocaleLowerCase().replace(/[?？!.,:;'"()]/g, " ").replace(/\\s+/g, " ").trim();
+  const normalize = value => value.toLocaleLowerCase().replace(/[?？!.,:;'"()]/g, " ").replace(/\s+/g, " ").trim();
   const query = normalize(text);
   const terms = query.split(" ").filter(word => word.length > 1 && !["what","who","when","where","which","the","is","of","in","on","and","का","की","के","क्या","है","कौन","कब"].includes(word));
   if (!terms.length) return "";
@@ -60,7 +60,7 @@ function searchGk(text) {
   if (!ranked.length) return "";
   const best = ranked[0].score;
   const results = ranked.filter(item => item.score >= Math.max(1, best - 1)).slice(0, 5);
-  return "GK search results / खोज के परिणाम:\\n" + results.map(({row},i) => (i+1)+". "+row[1]+"\\n   उत्तर: "+row[2]+" ("+row[3]+")").join("\\n\\n") + "\\n\\nऔर प्रश्न खोजने के लिए GK Library खोलें।";
+  return "GK search results / खोज के परिणाम:\n" + results.map(({row},i) => (i+1)+". "+row[1]+"\n   उत्तर: "+row[2]+" ("+row[3]+")").join("\n\n") + "\n\nऔर प्रश्न खोजने के लिए GK Library खोलें।";
 }
 
 const gkAnswers = [
@@ -91,6 +91,8 @@ const gkAnswers = [
 ];
 function localReply(text) {
   const t = text.toLowerCase();
+  const gkResults = searchGk(text);
+  if (gkResults) return gkResults;
   for (const [pattern, answer] of gkAnswers) if (pattern.test(t)) return answer;
   if (/hello|hi\b|hey|namaste|नमस्ते/.test(t)) return "Hello! 👋 नमस्ते! आज मैं आपकी किस तरह मदद कर सकता हूँ?";
   if (t.includes("javascript") || t.includes("coding") || t.includes("कोडिंग")) return "JavaScript सीखने के लिए:\n1. let और const से variables समझें।\n2. Strings, numbers और arrays का अभ्यास करें।\n3. if/else और loops सीखें।\n4. छोटे functions बनाएँ।\n5. एक छोटी to-do list बनाकर अभ्यास करें।";
