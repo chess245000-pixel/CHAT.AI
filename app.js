@@ -191,5 +191,5 @@ input.addEventListener("input", () => { input.style.height = "auto"; input.style
 input.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); } });
 document.querySelectorAll("[data-prompt]").forEach(btn => btn.addEventListener("click", () => send(btn.dataset.prompt)));
 document.querySelector("#new-chat").addEventListener("click", () => { activeConversation = []; renderConversation(); input.focus(); });
-document.querySelector("#clear").addEventListener("click", () => { activeConversation = []; renderConversation(); });
+document.querySelector("#clear")?.addEventListener("click", () => { activeConversation = []; renderConversation(); });
 document.querySelector("#menu").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
