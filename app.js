@@ -78,7 +78,7 @@ function searchGk(text) {
     "which digits are used in binary","full form of RAM","full form of URL","full form of AI",
     "capital of Bihar","when is Bihar Day celebrated","Nalanda University was in which present-day Indian state","Bodh Gaya is important for which religion","in which year was the Champaran Satyagraha"
   ];
-  const english = /^[a-z0-9\s'’-]+$/i.test(text.trim());
+  const english = /[a-z]/i.test(text) && !/[\u0900-\u097F]/.test(text);
   const ranked = rows.map((row, index) => {
     const alias = aliases[index] || "";
     const searchable = normalize(row.join(" ") + " " + alias);
@@ -96,7 +96,8 @@ function searchGk(text) {
   }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
   if (!ranked.length) return "";
   const best = ranked[0].score;
-  const results = ranked.filter(item => item.score >= Math.max(1, best - 1)).slice(0, 5);
+  const cutoff = terms.length >= 2 ? Math.max(2, best - 1) : Math.max(1, best - 1);
+  const results = ranked.filter(item => item.score >= cutoff).slice(0, 5);
   return results.map(({row, alias},i) => (i+1)+". "+(english && alias ? alias : row[1])+"\n   Answer: "+(english ? row[3] : row[2]) ).join("\n\n") + (results.length ? "\n\nAsk another question to search more GK." : "");
 }
 
@@ -137,11 +138,12 @@ function localReply(text) {
     "ramayana":"ramayana","ramyan":"ramayana","taj":"taj","mahal":"mahal","bihar":"bihar"
   };
   const corrected = t.split(" ").map(word => fixMap[word] || word).join(" ");
-  const english = /^[a-z0-9\s'’-]+$/i.test(text.trim());
+  const english = /[a-z]/i.test(text) && !/[\u0900-\u097F]/.test(text);
   const directAnswers = [
     [/\b(who is|name of|current) (the )?(prime minister|pm) (of )?india\b|\bprime minister (of )?india\b|भारत के वर्तमान प्रधानमंत्री|भारत के प्रधानमंत्री कौन/, english ? "The Prime Minister of India is Narendra Modi." : "भारत के प्रधानमंत्री नरेंद्र मोदी हैं (Narendra Modi)."],
     [/\b(who is|name of|current) (the )?president (of )?india\b|भारत के वर्तमान राष्ट्रपति|भारत के राष्ट्रपति कौन/, "For the current President of India, please check the official President of India website because officeholders can change."],
     [/\b(capital of india|what is the capital of india)\b|भारत की राजधानी/, english ? "The capital of India is New Delhi." : "भारत की राजधानी नई दिल्ली (New Delhi) है।"],
+    [/\bhow many planets\b|\bnumber of planets\b|सौरमंडल में कितने ग्रह/, english ? "There are 8 planets in our Solar System." : "हमारे सौरमंडल में 8 ग्रह हैं।"],
     [/\bwho was the first prime minister of india\b|भारत के पहले प्रधानमंत्री/, english ? "The first Prime Minister of India was Jawaharlal Nehru." : "भारत के पहले प्रधानमंत्री जवाहरलाल नेहरू (Jawaharlal Nehru) थे।"],
     [/\bwho was the first president of india\b|भारत के पहले राष्ट्रपति/, english ? "The first President of India was Dr. Rajendra Prasad." : "भारत के पहले राष्ट्रपति डॉ. राजेंद्र प्रसाद (Dr. Rajendra Prasad) थे।"],
     [/\bhow many states (are there )?in india\b|भारत में कितने राज्य/, english ? "India has 28 states and 8 Union Territories." : "भारत में 28 राज्य और 8 केंद्र शासित प्रदेश हैं।"],
