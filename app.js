@@ -110,10 +110,12 @@ function searchGk(text) {
     return { row, alias, score };
   }).filter(item => item.score > 0).sort((a,b) => b.score-a.score);
   if (!ranked.length) return "";
-  const best = ranked[0].score;
-  const cutoff = terms.length >= 2 ? Math.max(2, best - 1) : Math.max(1, best - 1);
-  const results = ranked.filter(item => item.score >= cutoff).slice(0, 5);
-  return results.map(({row, alias},i) => (i+1)+". "+(english && alias ? alias : row[1])+"\n   Answer: "+(english ? row[3] : row[2]) ).join("\n\n") + (results.length ? "\n\nAsk another question to search more GK." : "");
+  // A single question should return one best-matching answer, not a list of loosely related results.
+  const best = ranked[0];
+  const second = ranked[1];
+  // If the best match is weak or tied with another result, let the caller use another answer path.
+  if (best.score < 2 || (second && second.score === best.score && terms.length <= 2)) return "";
+  return (english && best.alias ? best.alias : best.row[1]) + "\nAnswer: " + (english ? best.row[3] : best.row[2]);
 }
 
 const gkAnswers = [
@@ -174,7 +176,7 @@ function localReply(text) {
   if (corrected.includes("school project") || corrected.includes("ideas") || corrected.includes("प्रोजेक्ट")) return "Some school project ideas: a water-cycle model, recycling awareness poster, weather chart, or a comparison of heat absorption by different materials.";
   if (corrected.includes("email")) return "Subject: Quick Update\n\nHi,\nI hope you're doing well. I wanted to share a quick update.\n\nThanks,\n[Your Name]";
   if (corrected.includes("help") || corrected.includes("explain") || corrected.includes("समझाओ")) return "Sure! Tell me the topic and I'll try to explain it in simple steps.";
-  return "This Chat AI currently uses a local question bank and prepared examples. It can answer matching GK questions, including some small spelling mistakes, but it is not a full AI model yet.";
+  return "I can answer this reliably when Live AI is enabled. Open ⚙ Settings and add your Pollinations publishable key. Without it, this demo only knows its built-in question bank, so I don’t want to guess.";
 }
 const SETTINGS_KEY = "chatAI.pollinationsPublishableKey";
 function getApiKey() {
