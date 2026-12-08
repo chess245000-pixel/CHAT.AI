@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><span class="brand-mark">✳</span><span>Chat AI</span></div>
+    <button id="new-chat" class="new-chat">＋ New chat</button>
+    <div class="side-label">Recent</div>
+    <div id="history" class="history"></div>
+    <div class="side-bottom">
+      <div class="avatar">U</div>
+      <div><strong>Guest User</strong><small>Local demo</small></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button id="menu" class="icon-btn" aria-label="Toggle sidebar">☰</button>
+      <div class="model-name">Chat AI <span class="chevron">⌄</span></div>
+      <button id="clear" class="icon-btn" title="Clear chat" aria-label="Clear chat">↻</button>
+    </header>
+    <section class="chat-area" id="chat-area">
+      <div class="welcome" id="welcome">
+        <div class="welcome-symbol">✳</div>
+        <h1>What can I help with?</h1>
+        <p>This is a ChatGPT-style demo interface.</p>
+        <div class="suggestions">
+          <button data-prompt="Explain photosynthesis simply">Explain a topic <span>↗</span></button>
+          <button data-prompt="Give me ideas for a school project">Brainstorm ideas <span>↗</span></button>
+          <button data-prompt="Write a short friendly email">Write something <span>↗</span></button>
+          <button data-prompt="Help me learn JavaScript basics">Learn to code <span>↗</span></button>
+        </div>
+      </div>
+      <div id="messages" class="messages" aria-live="polite"></div>
+    </section>
+    <form id="composer" class="composer">
+      <textarea id="prompt" rows="1" placeholder="Message Chat AI" aria-label="Message Chat AI"></textarea>
+      <button id="send" type="submit" aria-label="Send message">↑</button>
+      <div class="composer-note">Demo responses are generated locally and may not be accurate.</div>
+    </form>
+    <footer>Chat AI can make mistakes. Check important information.</footer>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
