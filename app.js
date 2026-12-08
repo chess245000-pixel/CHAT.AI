@@ -26,8 +26,7 @@ function addMessage(role, text) {
 }
 function drawHistory() {
   history.replaceChildren();
-  conversations.slice().reverse().forEach((conversation, reversedIndex) => {
-    const index = conversations.length - 1 - reversedIndex;
+  conversations.slice().reverse().forEach((conversation) => {
     const btn = document.createElement("button");
     btn.textContent = conversation.title || "New chat";
     btn.title = btn.textContent;
@@ -44,15 +43,41 @@ function renderConversation() {
   activeConversation.forEach(m => addMessage(m.role, m.text));
   document.querySelector("#chat-area").scrollTop = document.querySelector("#chat-area").scrollHeight;
 }
+const gkAnswers = [
+  [/capital of india|भारत की राजधानी/, "भारत की राजधानी नई दिल्ली है (New Delhi)."],
+  [/national animal of india|भारत का राष्ट्रीय पशु/, "भारत का राष्ट्रीय पशु बाघ है (Tiger)."],
+  [/national bird of india|भारत का राष्ट्रीय पक्षी/, "भारत का राष्ट्रीय पक्षी मोर है (Peacock)."],
+  [/national flower of india|भारत का राष्ट्रीय फूल/, "भारत का राष्ट्रीय फूल कमल है (Lotus)."],
+  [/national anthem of india|भारत का राष्ट्रगान/, "भारत का राष्ट्रगान जन गण मन है (Jana Gana Mana)."],
+  [/national song of india|भारत का राष्ट्रीय गीत/, "भारत का राष्ट्रीय गीत वन्दे मातरम् है (Vande Mataram)."],
+  [/largest planet|सबसे बड़ा ग्रह/, "सौरमंडल का सबसे बड़ा ग्रह बृहस्पति है (Jupiter)."],
+  [/red planet|लाल ग्रह/, "मंगल को लाल ग्रह कहा जाता है (Mars)."],
+  [/planet closest to the sun|सूर्य के सबसे पास ग्रह/, "सूर्य के सबसे पास बुध ग्रह है (Mercury)."],
+  [/how many planets|कितने ग्रह/, "हमारे सौरमंडल में 8 ग्रह हैं (There are 8 planets in our Solar System)."],
+  [/who wrote.*ramayana|रामायण किसने लिखी/, "रामायण की रचना महर्षि वाल्मीकि से जुड़ी है (traditionally attributed to Valmiki)."],
+  [/who wrote.*mahabharata|महाभारत किसने लिखी/, "महाभारत परंपरागत रूप से महर्षि वेदव्यास को समर्पित है (traditionally attributed to Vyasa)."],
+  [/largest ocean|सबसे बड़ा महासागर/, "प्रशांत महासागर दुनिया का सबसे बड़ा महासागर है (Pacific Ocean)."],
+  [/tallest mountain|सबसे ऊँचा पर्वत/, "समुद्र तल से दुनिया की सबसे ऊँची चोटी माउंट एवरेस्ट है (Mount Everest)."],
+  [/fastest land animal|सबसे तेज़ स्थलीय जानवर/, "चीता सबसे तेज़ दौड़ने वाला स्थलीय जानवर है (Cheetah)."],
+  [/currency of india|भारत की मुद्रा/, "भारत की मुद्रा भारतीय रुपया है (Indian Rupee, INR)."],
+  [/president of india|भारत के राष्ट्रपति/, "राष्ट्रपति का वर्तमान नाम जानने के लिए आधिकारिक स्रोत देखें, क्योंकि यह जानकारी बदल सकती है."],
+  [/prime minister of india|भारत के प्रधानमंत्री/, "प्रधानमंत्री का वर्तमान नाम जानने के लिए आधिकारिक स्रोत देखें, क्योंकि यह जानकारी बदल सकती है."],
+  [/how many states.*india|भारत में कितने राज्य/, "भारत में 28 राज्य और 8 केंद्र शासित प्रदेश हैं."],
+  [/photosynthesis|प्रकाश संश्लेषण/, "Photosynthesis is how plants make food using sunlight, water, and carbon dioxide, releasing oxygen. प्रकाश संश्लेषण में पौधे सूर्य के प्रकाश से अपना भोजन बनाते हैं."],
+  [/largest mammal|सबसे बड़ा स्तनधारी/, "नीली व्हेल दुनिया का सबसे बड़ा स्तनधारी है (Blue whale)."],
+  [/human body.*bones|शरीर में कितनी हड्डियां/, "एक वयस्क मानव के शरीर में आम तौर पर 206 हड्डियाँ होती हैं (usually 206 bones)."],
+  [/boiling point of water|पानी का क्वथनांक/, "सामान्य वायुमंडलीय दबाव पर पानी 100°C पर उबलता है (212°F)."],
+  [/national tree of india|भारत का राष्ट्रीय वृक्ष/, "भारत का राष्ट्रीय वृक्ष बरगद है (Banyan tree)."]
+];
 function localReply(text) {
   const t = text.toLowerCase();
-  if (/hello|hi\b|hey|namaste/.test(t)) return "Hello! 👋 What would you like help with today?";
-  if (t.includes("photosynthesis")) return "Photosynthesis is how plants make their own food. They use sunlight, water, and carbon dioxide to produce sugar and release oxygen.";
-  if (t.includes("javascript") || t.includes("coding")) return "A good way to start learning JavaScript is:\n1. Learn variables (let and const).\n2. Practice strings, numbers, and arrays.\n3. Learn conditions and loops.\n4. Write small functions.\n5. Build a tiny project, like a to-do list.\n\nTry one small example at a time.";
-  if (t.includes("school project") || t.includes("ideas")) return "Here are a few school project ideas:\n• Build a simple weather chart.\n• Make a model showing the water cycle.\n• Compare how different materials absorb heat.\n• Create a recycling awareness poster.\n\nChoose one that fits your subject and available materials.";
-  if (t.includes("email")) return "Subject: Quick Update\n\nHi,\n\nI hope you're doing well. I wanted to share a quick update and see if you have any questions.\n\nThanks,\n[Your Name]";
-  if (t.includes("help") || t.includes("explain")) return "Of course. Tell me the topic and your preferred level of detail, and I'll break it down into simple steps.";
-  return "Thanks for your message! This ZIP contains a front-end demo, so its replies are sample responses generated in your browser—not a real AI model. To get AI-powered answers, connect a backend to an AI API and keep any API key on the server.";
+  for (const [pattern, answer] of gkAnswers) if (pattern.test(t)) return answer;
+  if (/hello|hi\b|hey|namaste|नमस्ते/.test(t)) return "Hello! 👋 नमस्ते! आज मैं आपकी किस तरह मदद कर सकता हूँ?";
+  if (t.includes("javascript") || t.includes("coding") || t.includes("कोडिंग")) return "JavaScript सीखने के लिए:\n1. let और const से variables समझें।\n2. Strings, numbers और arrays का अभ्यास करें।\n3. if/else और loops सीखें।\n4. छोटे functions बनाएँ।\n5. एक छोटी to-do list बनाकर अभ्यास करें।";
+  if (t.includes("school project") || t.includes("ideas") || t.includes("प्रोजेक्ट")) return "कुछ school project ideas:\n• Water cycle का मॉडल\n• Recycling awareness poster\n• मौसम का छोटा chart\n• अलग-अलग पदार्थों में heat absorption की तुलना";
+  if (t.includes("email")) return "Subject: Quick Update\n\nHi,\nI hope you're doing well. I wanted to share a quick update.\n\nThanks,\n[Your Name]";
+  if (t.includes("help") || t.includes("explain") || t.includes("समझाओ")) return "ज़रूर! विषय का नाम बताइए और मैं उसे आसान भाषा में चरण-दर-चरण समझाने की कोशिश करूँगा।";
+  return "यह Chat AI अभी browser में कुछ तैयार उदाहरणों और GK उत्तरों से जवाब देता है—यह पूर्ण AI मॉडल नहीं है और हर सवाल का जवाब नहीं जानता। सामान्य ज्ञान के और प्रश्न खोजने के लिए 📚 GK Library खोलें।";
 }
 function send(text) {
   text = text.trim();
@@ -79,7 +104,7 @@ function send(text) {
     document.querySelector("#send").disabled = false;
     input.focus();
     document.querySelector("#chat-area").scrollTop = document.querySelector("#chat-area").scrollHeight;
-  }, 450);
+  }, 250);
 }
 form.addEventListener("submit", e => { e.preventDefault(); send(input.value); });
 input.addEventListener("input", () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 180) + "px"; });
