@@ -90,7 +90,20 @@ const gkAnswers = [
   [/national tree of india|भारत का राष्ट्रीय वृक्ष/, "भारत का राष्ट्रीय वृक्ष बरगद है (Banyan tree)."]
 ];
 function localReply(text) {
-  const t = text.toLowerCase();
+  const t = text.toLowerCase().replace(/[?？!.,]/g, " ").replace(/\\s+/g, " ").trim();
+
+  // Handle common English/Hindi question forms before fuzzy GK search.
+  const directAnswers = [
+    [/\\b(who is|name of|current) (the )?(prime minister|pm) (of )?india\\b|भारत के वर्तमान प्रधानमंत्री|भारत के प्रधानमंत्री कौन/, "भारत के प्रधानमंत्री नरेंद्र मोदी हैं (Narendra Modi)."],
+    [/\\b(who is|name of|current) (the )?president (of )?india\\b|भारत के वर्तमान राष्ट्रपति|भारत के राष्ट्रपति कौन/, "भारत के राष्ट्रपति का वर्तमान नाम जानने के लिए आधिकारिक राष्ट्रपति वेबसाइट देखें, क्योंकि पदधारी बदल सकते हैं।"],
+    [/\\b(capital of india|what is the capital of india)\\b|भारत की राजधानी/, "भारत की राजधानी नई दिल्ली (New Delhi) है।"],
+    [/\\bwho was the first prime minister of india\\b|भारत के पहले प्रधानमंत्री/, "भारत के पहले प्रधानमंत्री जवाहरलाल नेहरू (Jawaharlal Nehru) थे।"],
+    [/\\bwho was the first president of india\\b|भारत के पहले राष्ट्रपति/, "भारत के पहले राष्ट्रपति डॉ. राजेंद्र प्रसाद (Dr. Rajendra Prasad) थे।"],
+    [/\\bhow many states (are there )?in india\\b|भारत में कितने राज्य/, "भारत में 28 राज्य और 8 केंद्र शासित प्रदेश हैं।"],
+    [/\\bwho is the chief minister of bihar\\b|बिहार के मुख्यमंत्री कौन/, "बिहार के वर्तमान मुख्यमंत्री का नाम ताज़ा आधिकारिक स्रोत से जाँचना चाहिए, क्योंकि यह जानकारी बदल सकती है।"]
+  ];
+  for (const [pattern, answer] of directAnswers) if (pattern.test(t)) return answer;
+
   const gkResults = searchGk(text);
   if (gkResults) return gkResults;
   for (const [pattern, answer] of gkAnswers) if (pattern.test(t)) return answer;
